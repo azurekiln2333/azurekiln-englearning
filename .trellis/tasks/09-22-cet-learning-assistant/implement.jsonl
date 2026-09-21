@@ -1,0 +1,7 @@
+{"file": ".trellis/spec/frontend/index.md", "reason": "Frontend spec index and pre-development checklist"}
+{"file": ".trellis/spec/frontend/component-guidelines.md", "reason": "Flutter widget composition and accessibility guidance"}
+{"file": ".trellis/spec/frontend/state-management.md", "reason": "Local controller and derived state guidance"}
+{"file": ".trellis/spec/frontend/quality-guidelines.md", "reason": "Frontend quality and test expectations"}
+{"file": ".trellis/spec/frontend/type-safety.md", "reason": "Dart model and type-safety guidance"}
+{"file": ".trellis/spec/guides/code-reuse-thinking-guide.md", "reason": "Avoid duplicated UI/state logic"}
+{"file": ".trellis/tasks/09-22-cet-learning-assistant/research/feature-landscape.md", "reason": "Feature landscape and local-first product boundary"}
