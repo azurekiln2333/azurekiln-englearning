@@ -68,16 +68,16 @@ Turn the default Flutter template into a polished, local-first English learning 
 
 ## Acceptance Criteria
 
-- [ ] App opens to a branded CET learning dashboard instead of the Flutter counter template.
-- [ ] All five bottom-navigation destinations are reachable and contain meaningful, visually differentiated content.
-- [ ] Vocabulary cards can be advanced through at least three local mastery states and visibly update the session/progress UI.
-- [ ] A practice question can be answered, submitted, marked correct/incorrect, and advanced locally.
-- [ ] Mistake review exposes at least one local mistake and supports starting a retry action.
-- [ ] Home, progress, practice, mistake, and profile/settings states are rendered from local model data rather than hard-coded widget-only counters.
-- [ ] CET-4/CET-6 selection updates the visible level and relevant local learning labels.
-- [ ] No network or login is required to exercise the primary flows.
-- [ ] `flutter analyze` passes and widget tests cover app launch, navigation, and at least one learning interaction.
-- [ ] Every implementation change is committed with a conventional commit message; unrelated generated/unrecognized files are not silently staged.
+- [x] App opens to a branded CET learning dashboard instead of the Flutter counter template.
+- [x] All five bottom-navigation destinations are reachable and contain meaningful, visually differentiated content.
+- [x] Vocabulary cards can be advanced through at least three local mastery states and visibly update the session/progress UI.
+- [x] A practice question can be answered, submitted, marked correct/incorrect, and advanced locally.
+- [x] Mistake review exposes at least one local mistake and supports starting a retry action.
+- [x] Home, progress, practice, mistake, and profile/settings states are rendered from local model data rather than hard-coded widget-only counters.
+- [x] CET-4/CET-6 selection updates the visible level and relevant local learning labels.
+- [x] No network or login is required to exercise the primary flows.
+- [x] `flutter analyze` passes and widget tests cover app launch, navigation, and learning interactions.
+- [x] Every implementation change is committed with a conventional commit message; unrelated generated/unrecognized files are not silently staged.
 
 ## Key Decisions
 
