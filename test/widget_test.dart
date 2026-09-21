@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:englearning/main.dart';
+import 'package:englearning/models/learning_models.dart';
+import 'package:englearning/state/learning_controller.dart';
 
 void main() {
   testWidgets('opens the local CET learning dashboard', (tester) async {
@@ -38,5 +40,18 @@ void main() {
     await tester.tap(find.text('已掌握'));
     await tester.pumpAndSettle();
     expect(find.text('enhance'), findsOneWidget);
+  });
+
+  test('switches level and submits local practice feedback', () {
+    final controller = LearningController();
+    addTearDown(controller.dispose);
+
+    controller.setLevel(ExamLevel.cet6);
+    expect(controller.currentWord.word, 'allocate');
+    controller.selectAnswer(controller.currentQuestion.correctIndex);
+    controller.submitAnswer();
+
+    expect(controller.answerSubmitted, isTrue);
+    expect(controller.practiceCorrect, 1);
   });
 }
