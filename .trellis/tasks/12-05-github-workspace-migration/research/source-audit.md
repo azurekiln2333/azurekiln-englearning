@@ -24,7 +24,7 @@ Tracked inventory at HEAD: **907 files**. Per-path counts:
 
 `lib 16` · `test 2` · `android 22` · `ios 40` · `macos 28` · `linux 10` · `windows 18` · `web 7` · `ohos 33` · `tool 1` · `docs 1` · `.github 59` · `.trellis 83` · `.agents 46` · `.claude 53` · `.codex 8` · `.cursor 52` · `.kiro 53` · `.qoder 52` · `.trae 52` · `.zcode 53` · `.factory 53` · `.codebuddy 53` · `.agent 46` · `.devin 46` · `.dsh 4` · `.pi 8` · root files (`AGENTS.md`, `README.md`, `analysis_options.yaml`, `pubspec.yaml`, `pubspec.lock`, `.metadata`, `.gitignore`, `.gitattributes`).
 
-All seven product platforms plus OHOS are present as source, which is the precondition for the seven-target CI matrix; presence is not equivalent to a successful build (see §5).
+All seven platforms (six official Flutter targets and OHOS) are present as source; presence is not equivalent to a successful build (see §5).
 
 Verified durable-context inclusions that were previously at risk:
 
@@ -146,15 +146,23 @@ Procedure (coordinator-owned; read-only for this role):
 3. **Content equality.** For the intersection of tracked paths, compare `git hash-object` per file for A vs C (and B as an independent control). Byte-level differences must be triaged as real edits vs. line-ending normalization using `git diff --no-index --ignore-cr-at-eol`.
 4. **Application hash fingerprint.** Re-run the §6 SHA-256 table against A, B, and a freshly-cloned C. All three must match the recorded baseline for the seven critical files; extend to the full eleven-file baseline for completeness.
 5. **Durable context equality.** Confirm in C: `.trellis/.version == 0.6.17`, `.trellis/.developer` present, both active tasks' `task.json`/`prd.md` present with honest `in_progress` status, journals present, runtime/session state absent, `.trellis/spec/` GUIDELINE indexes still marked as placeholders (do **not** upgrade the bootstrap task to complete on the strength of a commit).
-6. **Ignored-path audit.** Re-run the §3 ignored inventory in B and confirm it equals A's ignored set (no source became ignored during the clone, and no build output became tracked). Explicitly re-confirm that `android/local.properties`, `ohos/local.properties`, and every `GeneratedPluginRegistrant*` remain untracked.
+6. **Ignored-path audit.** Confirm the same ignore rules apply in both checkouts and no authored source is excluded. Generated cache/output contents intentionally differ because they are not copied. Re-confirm that local properties and the generated Android/iOS/OHOS registrants listed in §3 remain untracked. Preserve the tracked Linux/Windows/macOS template registrants.
 7. **Secret re-scan.** Repeat the §4 tracked-path scan against C's tree (`git ls-tree -r --name-only main`) and confirm zero sensitive-path matches; confirm `ohos/build-profile.json5` in C has empty `signingConfigs`.
 8. **Worktree inventory.** Confirm no stray `.git/worktrees` entries and record the final set of on-disk checkouts; temporary material must be moved to `E:/MyNewProjects/Temp/ARecyclerBin/`, not deleted.
-9. **CI gate.** Only after the Android packaging failure is fixed: record the immutable commit SHA, run ID, per-job conclusion for all seven platforms plus OHOS, and the signing limitations (debug-android, unsigned iOS/OHOS, ad-hoc macOS). Enable required checks and confirm no open PRs before declaring migration complete.
+9. **CI gate.** Only after the Android packaging failure is fixed: record the immutable commit SHA, run ID, per-job conclusion for all seven platforms including OHOS, and the signing limitations (debug-android, unsigned iOS/OHOS, ad-hoc macOS). Enable required checks and confirm no open PRs before declaring migration complete.
 10. **Behavior honesty.** Carry forward in the completion record that green builds prove package compilation, not runtime behavior; the OHOS persistence gap and the Android-release/debug-signing distinction must be stated as known limitations.
 
 ## Caveats / Not Found
 
 - Android packaging failure cause is not yet known: `gh run view --job 145641528928 --log/--log-failed` returns "still in progress" and the annotations endpoint returns 404 while run 47509492211 is incomplete. This is a pending diagnosis, not a finding.
 - macOS/iOS packaging results were not final at snapshot.
-- OHOS tracked-vs-ignored lock/`package.json` reproducibility risk (§3) is an unproven concern requiring a scoped follow-up.
+- The initial OHOS tracked-vs-ignored lock concern (§3) is resolved by the follow-up below.
 - This role ran no local build, test, analyzer, dependency install, or artifact download, per the cloud-only policy.
+
+## Coordinator follow-up — December 5, 2026
+
+Independent policy review resolved the earlier OHOS bootstrap/lock concern. The SDK's `hvigor_utils.dart:196-207` regenerates `package.json`; its contents and `package-lock.json` reference the local Flutter SDK. The entry OHOS lock references an old local debug engine HAR. The root OHOS lock contains only `@ohos/hypium 1.0.6`, already pinned in tracked `oh-package.json5`. These files add no missing authored dependency input. Fresh GitHub checkout run `47509492188` successfully built the unsigned HAP without them. Keep the machine-specific files ignored.
+
+The original OHOS profile backup is preserved outside Git in the migration Temp directory. Its three referenced signing files are absent and their paths are outside the old checkout, so there are no certificate binaries in the old checkout to migrate. This does not establish production signing availability.
+
+The coordinator enabled `main` protection with administrator enforcement and eight required checks: analysis/tests, six official platform packages, and `OHOS unsigned arm64 HAP`. The historical unprotected-branch snapshot above is superseded. Android commit `881527e` aligns Gradle/AGP/Kotlin with the pinned Flutter support floor; hosted execution must establish its result.

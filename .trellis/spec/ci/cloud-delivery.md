@@ -33,6 +33,8 @@ Good: three matching commit/tree IDs, full tracked-content comparison, clean che
 
 Run the existing application analysis and test suite plus platform packaging jobs. Require missing-artifact uploads to fail. Check the Gradle wrapper and absence of signing material in versioned files. Record run IDs and job conclusions; do not download packages locally. OHOS persistence needs its own plugin integration and hosted validation before claiming runtime support.
 
+When changing the pinned Flutter revision, read its `DependencyVersionChecker.kt` and Android compatibility table before selecting Gradle, AGP, and Kotlin. Keep a distribution checksum for the wrapper. Do not bypass dependency validation. `main` requires all eight checks with administrator enforcement.
+
 ## 7. Wrong and correct
 
 Wrong: run `flutter test` locally, copy the build directory into the new checkout, or infer a shared production certificate from debug signing. Correct: read Actions results through `gh`, clone committed source, compare tracked content, and verify production fingerprints only in the private signing service.

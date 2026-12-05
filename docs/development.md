@@ -4,7 +4,11 @@ All dependency setup, analysis, tests, builds, and packaging run on GitHub-hoste
 
 CI pins Flutter 3.50.0. Analysis uses --no-fatal-infos so its Material-import deprecation notices stay visible without forcing a UI framework migration. Analyzer warnings and errors remain fatal; the existing test suite must pass.
 
+Android pins Gradle 9.3.1 (with its upstream distribution SHA-256), Android Gradle Plugin 9.1.1, Kotlin 2.4.10, and Java 17 to satisfy this Flutter revision's minimum supported toolchain. These version pins do not change the existing application identifier or debug signing policy.
+
 GitHub is the sole remote. Code and workflow changes enter `main` through a PR whose checks all succeed. Keep build artifacts on GitHub and record source SHA, run ID, job conclusion, and artifact checksums in the migration task. The canonical checkout is `E:/MyNewProjects/AppProjects/azurekiln-englearning`.
+
+The protected `main` branch requires all eight GitHub checks, including the OHOS package, and applies the gate to administrators. Documentation and task-record changes can also use a PR to satisfy this protection.
 
 ## Source and Trellis preservation
 
