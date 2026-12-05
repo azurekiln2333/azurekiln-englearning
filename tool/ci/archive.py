@@ -25,6 +25,13 @@ sources = {
 source = Path(sources[target])
 if not source.exists():
     raise SystemExit(f"Missing build output: {source}")
+if target == "macos":
+    signature = subprocess.run(["codesign", "--display", "--verbose=2", str(source)], capture_output=True, text=True)
+    if signature.returncode == 0:
+        subprocess.run(["codesign", "--verify", "--deep", str(source)], check=True)
+        signing = "ad-hoc" if "Signature=adhoc" in signature.stderr else "signed"
+    else:
+        signing = "unsigned"
 output = Path("artifacts")
 output.mkdir()
 base = output / f"englearning-{target}"

@@ -2,6 +2,8 @@
 
 All dependency setup, analysis, tests, builds, and packaging run on GitHub-hosted Actions runners. Local work is limited to source editing, Git operations, text/metadata/hash inspection, and Herdr coordination. The repository AGENTS.md overrides older task examples that request local Flutter or Dart validation.
 
+CI pins Flutter 3.50.0. Analysis uses --no-fatal-infos so its Material-import deprecation notices stay visible without forcing a UI framework migration. Analyzer warnings and errors remain fatal; the existing test suite must pass.
+
 GitHub is the sole remote. Code and workflow changes enter `main` through a PR whose checks all succeed. Keep build artifacts on GitHub and record source SHA, run ID, job conclusion, and artifact checksums in the migration task. The canonical checkout is `E:/MyNewProjects/AppProjects/azurekiln-englearning`.
 
 ## Source and Trellis preservation
