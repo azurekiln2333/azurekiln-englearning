@@ -1,0 +1,197 @@
+name: OHOS package
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ohos-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  OHOS_TOOLS_VERSION: "26.0.0.821"
+  OHOS_API_LEVEL: "26"
+  OHOS_FLUTTER_VERSION: "3.41.10-ohos-1.0.1"
+  OHOS_FLUTTER_COMMIT: "adaf911c35c9136a7d18fc424d714c9ec7724e60"
+  OHOS_NODE_VERSION: "24.14.1"
+  OHOS_BUNDLE_NAME: "com.example.englearning"
+
+jobs:
+  package:
+    name: OHOS unsigned arm64 HAP
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - name: Require GitHub-hosted execution
+        run: |
+          test "${GITHUB_ACTIONS:-}" = true
+          test "${CI:-}" = true
+          test "${RUNNER_ENVIRONMENT:-}" = github-hosted
+
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install command-line tools prerequisite
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libgl1-mesa-dev
+
+      - name: Cache HarmonyOS command-line tools
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/ohos-sdk
+          key: ohos-tools-${{ runner.os }}-${{ runner.arch }}-${{ env.OHOS_TOOLS_VERSION }}
+
+      # Flutter resolves the HarmonyOS SDK while running pub get.
+      - name: Install HarmonyOS command-line tools
+        id: tools
+        uses: ./.github/actions/setup-ohos
+        with:
+          version: ${{ env.OHOS_TOOLS_VERSION }}
+
+      - name: Verify the SDK and preserve the declared application target
+        env:
+          TOOLS_API_VERSION: ${{ steps.tools.outputs.api-version }}
+        run: |
+          test "$TOOLS_API_VERSION" = "$OHOS_API_LEVEL"
+          test -d "$HOS_SDK_HOME/default/openharmony/toolchains"
+          test -f "$HOS_SDK_HOME/default/sdk-pkg.json"
+          command -v ohpm
+          command -v hvigorw
+          echo "DEVECO_SDK_HOME=$HOS_SDK_HOME" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          sdk = json.loads((Path(os.environ["HOS_SDK_HOME"]) / "default/sdk-pkg.json").read_text())
+          assert str(sdk["data"]["apiVersion"]) == os.environ["OHOS_API_LEVEL"]
+          profile = Path("ohos/build-profile.json5").read_text(encoding="utf-8-sig")
+          compatible = re.search(r'"compatibleSdkVersion"\s*:\s*"([^"\n]+)"', profile).group(1)
+          api = re.search(r"\((\d+)\)", compatible)
+          required_api = int(api.group(1) if api else compatible.split(".")[0])
+          assert int(os.environ["OHOS_API_LEVEL"]) >= required_api
+          assert json.loads(profile)["app"]["signingConfigs"] == []
+          print(f"Project compatible SDK preserved: {compatible}")
+          PY
+
+      - name: Select Node for Hvigor
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.OHOS_NODE_VERSION }}
+
+      - name: Pin Hvigor Node interpreter
+        run: |
+          node_bin="$(command -v node)"
+          node_home="$(dirname "$(dirname "$node_bin")")"
+          test "$("$node_home/bin/node" --version)" = "v$OHOS_NODE_VERSION"
+          echo "NODE_HOME=$node_home" >> "$GITHUB_ENV"
+
+      - name: Cache the pinned Flutter OHOS SDK
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/flutter-ohos
+          key: flutter-ohos-${{ runner.os }}-${{ runner.arch }}-${{ env.OHOS_FLUTTER_COMMIT }}
+
+      - name: Install the pinned Flutter OHOS SDK
+        run: |
+          sdk="$RUNNER_TEMP/flutter-ohos"
+          if [ ! -d "$sdk/.git" ]; then
+            git clone --depth 1 --branch "$OHOS_FLUTTER_VERSION" \
+              https://gitcode.com/openharmony-tpc/flutter_flutter.git "$sdk"
+          fi
+          test "$(git -C "$sdk" rev-parse HEAD)" = "$OHOS_FLUTTER_COMMIT"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+          echo "PUB_CACHE=$RUNNER_TEMP/pub-cache-ohos" >> "$GITHUB_ENV"
+
+      - name: Resolve packages with the OHOS SDK
+        run: |
+          flutter --version
+          flutter config --no-analytics --enable-ohos
+          flutter pub get
+
+      - name: Build unsigned release HAP
+        run: |
+          flutter build hap --release --target-platform ohos-arm64 --no-codesign
+
+      - name: Inspect and stage the HAP with provenance
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, shutil, subprocess, zipfile
+          from pathlib import Path
+          roots = [Path("build/ohos"), Path("ohos/entry/build")]
+          signed = [p for root in roots for p in root.rglob("*-signed.hap")]
+          assert not signed, f"Unexpected signed packages: {signed}"
+          candidates = sorted(p for root in roots for p in root.rglob("*-unsigned.hap") if p.stat().st_size)
+          assert candidates, "No unsigned release HAP was produced"
+          hap = candidates[0]
+          with zipfile.ZipFile(hap) as package:
+              assert package.testzip() is None, "HAP CRC validation failed"
+              module = json.loads(package.read("module.json"))
+              assert module["app"]["bundleName"] == os.environ["OHOS_BUNDLE_NAME"]
+              for name in ("libapp.so", "libflutter.so"):
+                  header = package.read(f"libs/arm64-v8a/{name}")[:20]
+                  assert header[:5] == b"\x7fELF\x02" and int.from_bytes(header[18:20], "little") == 183
+          output = Path("build/ci-artifacts/ohos-arm64")
+          output.mkdir(parents=True, exist_ok=True)
+          target = output / "englearning-ohos-arm64-unsigned.hap"
+          shutil.copy2(hap, target)
+          version = next(line.split(":", 1)[1].strip() for line in Path("pubspec.yaml").read_text().splitlines() if line.startswith("version:"))
+          facts = {
+              "repository": os.environ["GITHUB_REPOSITORY"],
+              "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+              "run_id": os.environ["GITHUB_RUN_ID"],
+              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "app_version": version,
+              "bundle_name": os.environ["OHOS_BUNDLE_NAME"],
+              "flutter_version": os.environ["OHOS_FLUTTER_VERSION"],
+              "flutter_commit": os.environ["OHOS_FLUTTER_COMMIT"],
+              "ohos_tools_version": os.environ["OHOS_TOOLS_VERSION"],
+              "ohos_api_level": os.environ["OHOS_API_LEVEL"],
+              "node_version": os.environ["OHOS_NODE_VERSION"],
+              "signing": "unsigned",
+              "coverage": "Compile and package only; OHOS shared_preferences persistence is not configured.",
+              "tools_source": "ErBWs/ohos-sdk third-party redistribution of HarmonyOS command-line tools",
+          }
+          (output / "BUILD_INFO.json").write_text(json.dumps(facts, indent=2) + "\n")
+          checksums = [f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}" for p in sorted(output.iterdir()) if p.is_file()]
+          (output / "SHA256SUMS.txt").write_text("\n".join(checksums) + "\n")
+          PY
+
+      - name: Upload unsigned HAP
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: englearning-ohos-arm64-${{ github.sha }}
+          path: build/ci-artifacts/ohos-arm64/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Record build coverage
+        run: |
+          {
+            echo "### OHOS unsigned HAP"
+            echo "Bundle: $OHOS_BUNDLE_NAME. Architecture: arm64. Signing: unsigned."
+            echo "This job verifies compilation and package structure. OHOS shared_preferences persistence is not configured."
+            echo "Production signing requires an app-specific profile in the private release service."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show Hvigor logs on failure
+        if: failure()
+        run: |
+          for log in ohos/.hvigor/outputs/build-logs/*.log; do
+            if [ -f "$log" ]; then
+              echo "::group::$log"
+              tail -n 150 "$log"
+              echo "::endgroup::"
+            fi
+          done

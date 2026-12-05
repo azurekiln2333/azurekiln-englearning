@@ -1,0 +1,24 @@
+name: Set up pinned Flutter
+description: Install the reviewed Flutter revision on a GitHub-hosted runner.
+runs:
+  using: composite
+  steps:
+    - name: Require hosted execution and install Flutter
+      shell: pwsh
+      run: |
+        if ($env:GITHUB_ACTIONS -ne "true" -or $env:CI -ne "true" -or $env:RUNNER_ENVIRONMENT -ne "github-hosted") {
+          throw "Build tooling is allowed only on GitHub-hosted Actions runners."
+        }
+        $sdkPath = Join-Path $env:RUNNER_TEMP "flutter"
+        git clone --depth 1 --branch 3.50.0 https://github.com/flutter/flutter.git $sdkPath
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $revision = git -C $sdkPath rev-parse HEAD
+        if ($revision -ne "ab2912035e160d9cad6306df307576da6128ebdb") { throw "Unexpected Flutter revision: $revision" }
+        Add-Content -LiteralPath $env:GITHUB_PATH -Value (Join-Path $sdkPath "bin")
+    - name: Resolve dependencies on the hosted runner
+      shell: pwsh
+      run: |
+        flutter --version
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        flutter pub get
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
