@@ -9,9 +9,9 @@ void main() {
   testWidgets('opens the local CET learning dashboard', (tester) async {
     await tester.pumpWidget(const EnglishlyApp());
 
-    expect(find.text('今日学习计划'), findsOneWidget);
-    expect(find.text('继续词汇学习'), findsOneWidget);
     expect(find.text('本地模式'), findsOneWidget);
+    expect(find.text('早上好，学习者'), findsOneWidget);
+    expect(find.text('继续词汇学习'), findsOneWidget);
   });
 
   testWidgets('keeps navigation destinations available', (tester) async {
@@ -30,16 +30,19 @@ void main() {
     expect(find.text('我的学习'), findsOneWidget);
   });
 
-  testWidgets('rates a word and advances the local session', (tester) async {
+  testWidgets('opens vocabulary discovery from the learning tab', (
+    tester,
+  ) async {
     await tester.pumpWidget(const EnglishlyApp());
 
     await tester.tap(find.byIcon(Icons.style_outlined));
     await tester.pumpAndSettle();
     expect(find.text('sustainable'), findsOneWidget);
 
-    await tester.tap(find.text('已掌握'));
+    await tester.tap(find.text('搜索词汇库'));
     await tester.pumpAndSettle();
-    expect(find.text('enhance'), findsOneWidget);
+    expect(find.text('词汇库'), findsOneWidget);
+    expect(find.text('搜索英文、中文释义或例句'), findsOneWidget);
   });
 
   test('switches level and submits local practice feedback', () {

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app_theme.dart';
+import '../data/backup_codec.dart';
 import '../models/learning_models.dart';
+import '../models/study_state.dart';
 import '../state/learning_controller.dart';
 import '../widgets/learning_widgets.dart';
 
@@ -116,10 +119,16 @@ class ProfileScreen extends StatelessWidget {
                 _SettingRow(
                   icon: Icons.event_available_outlined,
                   title: '目标考试日',
-                  subtitle: '还有 86 天，保持当前节奏',
+                  subtitle: controller.targetDate == null
+                      ? '还没有设置考试日'
+                      : '保持当前节奏，按计划推进',
                   trailing: TextButton(
                     onPressed: () => _pickDate(context),
-                    child: const Text('2026 / 12 / 19'),
+                    child: Text(
+                      controller.targetDate == null
+                          ? '设置日期'
+                          : '${controller.targetDate!.year} / ${controller.targetDate!.month} / ${controller.targetDate!.day}',
+                    ),
                   ),
                 ),
                 const Divider(height: 22),
@@ -158,22 +167,31 @@ class ProfileScreen extends StatelessWidget {
           AppCard(
             child: Column(
               children: [
-                const Row(
+                Row(
                   children: [
                     Expanded(
-                      child: _ProfileStat(value: '7.8h', label: '本周学习'),
+                      child: _ProfileStat(
+                        value: '${controller.totalStudyMinutes}m',
+                        label: '累计学习',
+                      ),
                     ),
                     Expanded(
-                      child: _ProfileStat(value: '76%', label: '平均正确率'),
+                      child: _ProfileStat(
+                        value: '${(controller.accuracy * 100).round()}%',
+                        label: '平均正确率',
+                      ),
                     ),
                     Expanded(
-                      child: _ProfileStat(value: '12', label: '连续天数'),
+                      child: _ProfileStat(
+                        value: '${controller.completedStudyItems}',
+                        label: '完成项目',
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 18),
                 ChartBars(
-                  values: [0.34, 0.58, 0.4, 0.76, 0.61, 0.84, 0.68],
+                  values: _chartValues(controller.lastSevenDayMinutes),
                   labels: ['一', '二', '三', '四', '五', '六', '今'],
                 ),
               ],
@@ -214,6 +232,42 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
+          const SectionTitle(title: '数据与隐私'),
+          const SizedBox(height: 10),
+          AppCard(
+            child: Column(
+              children: [
+                _SettingRow(
+                  icon: Icons.upload_file_rounded,
+                  title: '导出本地备份',
+                  subtitle: '生成可复制的版本化 JSON，不会上传网络',
+                  trailing: IconButton(
+                    tooltip: '导出',
+                    onPressed: () => _showExport(context),
+                    icon: const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppTheme.blue,
+                    ),
+                  ),
+                ),
+                const Divider(height: 22),
+                _SettingRow(
+                  icon: Icons.download_rounded,
+                  title: '导入本地备份',
+                  subtitle: '粘贴 JSON，确认后覆盖当前本地进度',
+                  trailing: IconButton(
+                    tooltip: '导入',
+                    onPressed: () => _showImport(context),
+                    icon: const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppTheme.blue,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
           OutlinedButton.icon(
             onPressed: () => _confirmReset(context),
             icon: const Icon(Icons.delete_outline_rounded),
@@ -239,12 +293,125 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Future<void> _pickDate(BuildContext context) async {
-    await showDatePicker(
+    final selected = await showDatePicker(
       context: context,
       firstDate: DateTime.now(),
       lastDate: DateTime(2028),
-      initialDate: DateTime(2026, 12, 19),
+      initialDate: controller.targetDate ?? DateTime(2026, 12, 19),
     );
+    if (selected != null) controller.setTargetDate(selected);
+  }
+
+  Future<void> _showExport(BuildContext context) async {
+    final raw = controller.exportBackup();
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('本地备份 JSON'),
+        content: SizedBox(
+          width: 420,
+          child: SingleChildScrollView(
+            child: SelectableText(
+              raw,
+              style: const TextStyle(fontSize: 11, height: 1.35),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: raw));
+              if (dialogContext.mounted) Navigator.pop(dialogContext);
+              if (context.mounted) {
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(const SnackBar(content: Text('备份内容已复制到剪贴板。')));
+              }
+            },
+            child: const Text('复制全部'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('完成'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showImport(BuildContext context) async {
+    final input = TextEditingController();
+    final imported = await showDialog<LearningSnapshot?>(
+      context: context,
+      builder: (dialogContext) {
+        BackupDecodeResult? decoded;
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: const Text('导入本地备份'),
+              content: SizedBox(
+                width: 420,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      controller: input,
+                      minLines: 6,
+                      maxLines: 10,
+                      decoration: const InputDecoration(
+                        hintText: '粘贴之前导出的 JSON',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (decoded != null)
+                      Text(
+                        decoded!.isValid
+                            ? '格式有效，可以覆盖当前本地进度。'
+                            : decoded!.error ?? '无法读取备份。',
+                        style: TextStyle(
+                          color: decoded!.isValid
+                              ? AppTheme.mint
+                              : AppTheme.coral,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('取消'),
+                ),
+                OutlinedButton(
+                  onPressed: () => setState(
+                    () => decoded = controller.previewImport(input.text),
+                  ),
+                  child: const Text('校验'),
+                ),
+                FilledButton(
+                  onPressed: decoded?.isValid == true
+                      ? () => Navigator.pop(dialogContext, decoded!.snapshot)
+                      : null,
+                  child: const Text('确认覆盖'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    input.dispose();
+    if (imported != null) {
+      controller.applyImportedSnapshot(imported);
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('本地备份已恢复。')));
+      }
+    }
   }
 
   Future<void> _confirmReset(BuildContext context) async {
@@ -273,6 +440,17 @@ class ProfileScreen extends StatelessWidget {
         ).showSnackBar(const SnackBar(content: Text('本地学习记录已重置。')));
       }
     }
+  }
+
+  List<double> _chartValues(List<int> values) {
+    final maxValue = values.fold<int>(
+      0,
+      (max, value) => value > max ? value : max,
+    );
+    if (maxValue == 0) return List.filled(values.length, 0.12);
+    return values
+        .map((value) => (value / maxValue).clamp(0.12, 1).toDouble())
+        .toList();
   }
 }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app_theme.dart';
 import '../models/learning_models.dart';
+import '../screens/study_workspaces.dart';
 import '../state/learning_controller.dart';
 import '../widgets/learning_widgets.dart';
 
@@ -84,7 +85,12 @@ class PracticeScreen extends StatelessWidget {
                   ),
                 ),
                 OutlinedButton(
-                  onPressed: () {},
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => MockExamScreen(controller: controller),
+                    ),
+                  ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.white,
                     side: const BorderSide(color: Colors.white38),
@@ -316,7 +322,26 @@ class _PracticeTypeRow extends StatelessWidget {
             Icons.edit_note_rounded,
           ];
           return InkWell(
-            onTap: () {},
+            onTap: () {
+              final screen = switch (type) {
+                QuestionType.listening => ListeningPracticeScreen(
+                  controller: controller,
+                ),
+                QuestionType.translation => TranslationPracticeScreen(
+                  controller: controller,
+                ),
+                QuestionType.writing => WritingPracticeScreen(
+                  controller: controller,
+                ),
+                _ => null,
+              };
+              if (screen != null) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => screen),
+                );
+              }
+            },
             borderRadius: BorderRadius.circular(14),
             child: Container(
               width: 82,

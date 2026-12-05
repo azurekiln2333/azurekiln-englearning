@@ -68,8 +68,8 @@ class HomeScreen extends StatelessWidget {
             children: [
               MetricTile(
                 label: '连续学习',
-                value: '12 天',
-                caption: '再坚持 3 天',
+                value: '${controller.completedStudyItems}',
+                caption: '累计完成项目',
                 icon: Icons.local_fire_department_rounded,
                 color: AppTheme.coral,
               ),
@@ -77,7 +77,7 @@ class HomeScreen extends StatelessWidget {
               MetricTile(
                 label: '已掌握',
                 value: '${controller.masteredWords}',
-                caption: '较上周 +18',
+                caption: '含本地学习记录',
                 icon: Icons.auto_awesome_rounded,
                 color: AppTheme.amber,
               ),
@@ -90,6 +90,56 @@ class HomeScreen extends StatelessWidget {
                 color: AppTheme.blue,
               ),
             ],
+          ),
+          const SizedBox(height: 24),
+          AppCard(
+            color: const Color(0xffEEF5FF),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppTheme.blue.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.replay_circle_filled_rounded,
+                    color: AppTheme.blue,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        '今日复习队列',
+                        style: TextStyle(
+                          color: AppTheme.navy,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        controller.reviewQueue == 0
+                            ? '太棒了，今天没有到期词汇。'
+                            : '${controller.reviewQueue} 个词汇已经到期，先复习它们。',
+                        style: const TextStyle(
+                          color: Colors.black54,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                FilledButton(
+                  onPressed: () => controller.selectTab(1),
+                  child: const Text('去复习'),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 24),
           SectionTitle(

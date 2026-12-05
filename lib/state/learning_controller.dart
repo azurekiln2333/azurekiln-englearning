@@ -116,12 +116,11 @@ class LearningController extends ChangeNotifier {
   int get mockIndex => _mockIndex;
   int get mockSecondsRemaining => _mockSecondsRemaining;
   List<MockExamResult> get mockResults => List.unmodifiable(_mockResults);
+  int get mockAnswersCount => _mockAnswers.length;
 
-  int get masteredWords =>
-      _words
-          .where((word) => progressFor(word.id).mastery == WordMastery.mastered)
-          .length +
-      128;
+  int get masteredWords => _words
+      .where((word) => progressFor(word.id).mastery == WordMastery.mastered)
+      .length;
   int get reviewQueue =>
       _words.where((word) => progressFor(word.id).isDue(_now())).length;
   int get favoriteCount =>
@@ -130,9 +129,26 @@ class LearningController extends ChangeNotifier {
       _events.fold(0, (sum, event) => sum + event.minutes);
   int get completedStudyItems =>
       _events.fold(0, (sum, event) => sum + event.count);
+  List<int> get lastSevenDayMinutes => List.generate(7, (index) {
+    final day = _now().subtract(Duration(days: 6 - index));
+    final key = _dateKey(day);
+    return _events
+        .where((event) => _dateKey(event.date) == key)
+        .fold(0, (sum, event) => sum + event.minutes);
+  });
+  List<double> get lastSevenDayAccuracy => List.generate(7, (index) {
+    final day = _now().subtract(Duration(days: 6 - index));
+    final key = _dateKey(day);
+    final scored = _events
+        .where((event) => _dateKey(event.date) == key && event.score != null)
+        .toList();
+    if (scored.isEmpty) return 0;
+    return scored.fold<double>(0, (sum, event) => sum + event.score!) /
+        scored.length;
+  });
   double get accuracy {
     final scored = _events.where((event) => event.score != null).toList();
-    if (scored.isEmpty) return 0.76;
+    if (scored.isEmpty) return 0;
     return scored.fold<double>(0, (sum, event) => sum + event.score!) /
         scored.length;
   }
