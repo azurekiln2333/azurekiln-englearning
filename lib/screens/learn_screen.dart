@@ -34,6 +34,46 @@ class LearnScreen extends StatelessWidget {
           Row(
             children: [
               Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          VocabularyLibraryScreen(controller: controller),
+                    ),
+                  ),
+                  icon: const Icon(Icons.search_rounded, size: 18),
+                  label: const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text('搜索词汇库'),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.coral.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '${controller.reviewQueue} 待复习',
+                  style: const TextStyle(
+                    color: AppTheme.coral,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
                 child: Text(
                   '今日词汇 · ${controller.level.label}',
                   style: const TextStyle(
@@ -293,5 +333,217 @@ class _MiniAction extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
       ),
     );
+  }
+}
+
+class VocabularyLibraryScreen extends StatelessWidget {
+  const VocabularyLibraryScreen({super.key, required this.controller});
+
+  final LearningController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, _) {
+        final words = controller.filteredWords;
+        return Scaffold(
+          appBar: AppBar(
+            title: const Text(
+              '词汇库',
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                color: AppTheme.navy,
+              ),
+            ),
+            actions: [
+              IconButton(
+                tooltip: '清除筛选',
+                onPressed: controller.clearWordFilters,
+                icon: const Icon(Icons.filter_alt_off_outlined),
+              ),
+            ],
+          ),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+            children: [
+              TextField(
+                onChanged: controller.setSearchQuery,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search_rounded),
+                  hintText: '搜索英文、中文释义或例句',
+                ),
+              ),
+              const SizedBox(height: 12),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    ChoiceChip(
+                      label: const Text('全部'),
+                      selected: controller.masteryFilter == null,
+                      onSelected: (_) => controller.setMasteryFilter(null),
+                      showCheckmark: false,
+                    ),
+                    const SizedBox(width: 8),
+                    ...WordMastery.values.map(
+                      (mastery) => Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(mastery.label),
+                          selected: controller.masteryFilter == mastery,
+                          onSelected: (_) =>
+                              controller.setMasteryFilter(mastery),
+                          showCheckmark: false,
+                        ),
+                      ),
+                    ),
+                    ChoiceChip(
+                      label: const Text('只看收藏'),
+                      selected: controller.favoritesOnly,
+                      onSelected: controller.setFavoritesOnly,
+                      showCheckmark: false,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Text(
+                    '${words.length} 个结果',
+                    style: const TextStyle(
+                      color: AppTheme.navy,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${controller.favoriteCount} 个收藏',
+                    style: const TextStyle(color: Colors.black45, fontSize: 12),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              if (words.isEmpty)
+                const EmptyState(
+                  icon: Icons.search_off_rounded,
+                  title: '没有匹配的词汇',
+                  subtitle: '换个关键词或清除筛选，再试一次。',
+                ),
+              ...words.map(
+                (word) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _LibraryWordCard(word: word, controller: controller),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _LibraryWordCard extends StatelessWidget {
+  const _LibraryWordCard({required this.word, required this.controller});
+
+  final VocabularyWord word;
+  final LearningController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final progress = controller.progressFor(word.id);
+    final color = _masteryColor(progress.mastery);
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  word.word,
+                  style: const TextStyle(
+                    color: AppTheme.navy,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: '收藏',
+                onPressed: () => controller.toggleFavorite(word.id),
+                icon: Icon(
+                  progress.favorite
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_border_rounded,
+                  color: progress.favorite ? AppTheme.amber : Colors.black38,
+                ),
+              ),
+            ],
+          ),
+          Text(
+            '${word.phonetic}  ·  ${word.partOfSpeech}',
+            style: const TextStyle(color: Colors.black45, fontSize: 12),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            word.meaning,
+            style: const TextStyle(
+              color: AppTheme.navy,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 9),
+          Text(
+            word.example,
+            style: const TextStyle(
+              color: Colors.black54,
+              fontSize: 12,
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Text(
+                  progress.mastery.label,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const Spacer(),
+              TextButton.icon(
+                onPressed: () =>
+                    controller.rateWord(word.id, WordMastery.mastered),
+                icon: const Icon(Icons.check_rounded, size: 16),
+                label: const Text('复习并掌握'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Color _masteryColor(WordMastery mastery) {
+    switch (mastery) {
+      case WordMastery.newWord:
+        return AppTheme.coral;
+      case WordMastery.uncertain:
+        return AppTheme.amber;
+      case WordMastery.mastered:
+        return AppTheme.mint;
+    }
   }
 }

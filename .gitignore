@@ -1,0 +1,133 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/artifacts/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Generated Dart/Flutter state and outputs (at any depth)
+**/.dart_tool/
+**/.pub-cache/
+**/.pub/
+**/.flutter-plugins-dependencies
+/coverage/
+
+# Platform build outputs and generated dependency trees
+/android/**/build/
+/android/**/.gradle/
+/ios/**/build/
+/ios/**/Pods/
+/ios/**/.symlinks/
+/ios/**/DerivedData/
+/ios/Flutter/ephemeral/
+/linux/**/build/
+/linux/flutter/ephemeral/
+/macos/**/build/
+/macos/**/Pods/
+/macos/**/DerivedData/
+/macos/**/Flutter/ephemeral/
+/ohos/**/build/
+/ohos/**/node_modules/
+/ohos/**/oh_modules/
+/ohos/**/.hvigor/
+/ohos/**/.preview/
+/windows/**/build/
+/windows/flutter/ephemeral/
+**/node_modules/
+**/oh_modules/
+**/.gradle/
+
+# Machine-specific IDE and SDK configuration
+**/.idea/
+*.iml
+**/local.properties
+
+# Signing material and private credentials
+**/key.properties
+**/*.jks
+**/*.keystore
+**/*.p12
+**/*.pfx
+**/*.cer
+**/*.p7b
+**/*.mobileprovision
+**/*.provisionprofile
+**/*.pem
+**/*.key
+**/credentials.json
+**/secrets.json
+**/service-account*.json
+
+# Local environment files (keep shareable templates)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Local runtime/session state and common language-tool caches
+.runtime/
+.sessions/
+.session/
+.session-id
+.agent-log
+.plan-log
+.ralph-state.json
+**/__pycache__/
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+
+# Private agent overrides and raw conversation state
+.claude/settings.local.json
+.claude/projects/
+.codex/sessions/
+.pi/sessions/
+.pi/agent/sessions/
+
+# Compiled application packages
+*.apk
+*.aab
+*.hap
+*.ipa
+*.msix
+*.dmg
