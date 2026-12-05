@@ -26,3 +26,15 @@ The sanitized OHOS file was read back directly. It contains no credential materi
 - Workflow analysis, type checks, application tests, and platform builds must be established by GitHub Actions. This source review does not report those checks as passing.
 
 The workflow implementation is owned by the CI agent. This reviewer will send actionable textual findings without editing the owner's workflow/script files.
+
+## First workflow source review
+
+Read `.github/workflows/ci.yml`, `.github/workflows/ohos.yml`, both local setup actions, and `tool/ci/archive.py` after their first implementation. No blocking workflow structure or artifact-path error was found by this text inspection; the coordinator was advised to launch the first hosted runs immediately.
+
+- The official workflow verifies analysis and existing tests before six independent platform package jobs: Android, web, Linux, Windows, macOS, and iOS. The OHOS workflow separately builds an unsigned arm64 HAP. Both workflows handle PRs to main, main pushes, and manual dispatch.
+- GitHub-hosted execution guards precede tool setup/builds. Permissions are read-only; local setup actions are checked out before use. Flutter revision checks and action SHA pins follow the inspected reference.
+- Artifact paths match the current project names: macOS `PRODUCT_NAME = englearning` maps to `englearning.app`, and the iOS Runner target maps to `Runner.app`. The archive script retains Unix bundle layout through tar archives and includes source/run/tool/signing provenance plus checksums.
+- Android release signing selects the debug signing configuration in its committed Gradle script. macOS project configuration uses `CODE_SIGN_IDENTITY = "-"`, consistent with the ad-hoc declaration. iOS and OHOS commands request no codesigning. Production-certificate equality remains unconfigured.
+- OHOS SDK installation precedes dependency resolution; Node and Flutter forks are pinned, the original compatibility SDK is retained, and the package checks bundle identity and arm64 native library headers. Its provenance explicitly limits coverage to compilation/packaging because OHOS persistence is not configured.
+
+Hosted results still determine Flutter/platform tool compatibility and whether all tests and builds pass. This review executed no validation commands locally.

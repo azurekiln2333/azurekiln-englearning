@@ -88,6 +88,48 @@ Re-confirmed OHOS persistence gap for the review record (now upstream of any wor
 
 Reviewer note on process: this role is read-only. No `.github/` file was created or modified by this pass.
 
+## Review of committed workflows (756d88a) — read-only, remote metadata only
+
+Reviewed `.github/workflows/ci.yml`, `.github/workflows/ohos.yml`, `.github/actions/setup-flutter/action.yml`, `.github/actions/setup-ohos/action.yml` + `setup.sh`, `tool/ci/archive.py`, `analysis_options.yaml`. No local builds or tests were run; CI facts come from GitHub API/`gh run view` only.
+
+### Verified good
+
+- **Triggers**: both workflows declare `push: branches: [main]`, `pull_request: branches: [main]`, and `workflow_dispatch`. Confirmed live: PR runs 47509121119 (ci.yml) and 47509121140 (ohos.yml) both fired on `pull_request` for `756d88a`.
+- **Pinning**: `actions/checkout@3d3c42e5…` (v7.0.1), `actions/cache@55cc834586…` (v6.1.0), `actions/setup-node@949feb2413…` (v7.1.0), `actions/upload-artifact@cf430e03…` (v7.0.2) — all commit SHAs, not tags. Flutter pinned to tag `3.50.0` with a hard `rev-parse HEAD` assertion of `ab2912035e160d9cad6306df307576da6128ebdb`; the same SHA is re-asserted in `tool/ci/archive.py`. OHOS stack pinned by version+commit (`3.41.10-ohos-1.0.1` / `adaf911c…`), SDK tools `26.0.0.821`, API `26`, Node `24.14.1` with `NODE_HOME` pinning after the SHA-verified upstream download.
+- **Platform coverage**: verify (analyze+test) plus matrix android/web/linux/windows/macos/ios, and a separate OHOS job — all seven platforms present.
+- **Signing policy**: android uses release APK with the project's existing debug signing config, ios uses `--no-codesign`, macos is ad-hoc, linux/windows unsigned, OHOS `--no-codesign` with an active assertion that **no** `*-signed.hap` exists. OHOS also asserts `signingConfigs == []` in `build-profile.json5`. No secrets are referenced anywhere in either workflow.
+- **Hosted-only enforcement**: every build/package path (composite actions, archive.py, and both workflows' first steps) hard-fails when `RUNNER_ENVIRONMENT != github-hosted`. Hosted execution was observed live: all steps including SDK install ran on `ubuntu-22.04`.
+- **Provenance/checksums**: `BUILD_INFO.json` (source SHA, run id/attempt, toolchain revisions, signing) and `SHA256SUMS.txt` on both paths; artifacts uploaded with `if-no-files-found: error` and 14-day retention. `archive.py` computes checksums *after* writing BUILD_INFO, so both files are covered.
+- **SDK compatibility**: `pubspec.yaml` floor `sdk: ^3.11.5` is satisfied by `flutter analyze` actually running and reporting on the pinned 3.50.0 SDK — the toolchain resolves and the app compiles against it.
+- **OHOS registration gap is now explicitly declared** (good, do not regress): `ohos.yml` embeds `"coverage": "Compile and package only; OHOS shared_preferences persistence is not configured."` in BUILD_INFO and repeats it in the step summary. The job self-reports that a green run is not evidence of runtime persistence.
+
+### Blocking (actionable now)
+
+1. **`ci.yml:29` `run: flutter analyze` treats analyzer `info` diagnostics as failure.** Run 47509121119 conclusion `failure`; job *Analyze and test* failed at step *Analyze source* with `10 issues found` that are **all `info • deprecated_member_use`** for `package:flutter/material.dart` (deprecated after v3.47.0 in favour of `package:material_ui/material_ui.dart`) across `lib/app_theme.dart:1`, `lib/main.dart:1`, and 8 more files. Even the untouched scaffold `test/widget_test.dart:1` is flagged, so this is a toolchain-version effect, not new app defects. `analysis_options.yaml` sets no `errors:` overrides, so the Flutter 3.50 default severity applies and `flutter analyze` exits 1 on any info. Consequence: `package` matrix (`needs: verify`) is skipped entirely, so **no platform artifact is produced at all** and PR checks cannot pass. Fix belongs in the CI/analyzer-severity decision, not in rewriting ten `material.dart` imports mid-migration.
+2. **`main` is not protected and no ruleset exists.** `GET /branches/main/protection` → `404 Branch not protected`; `GET /rulesets` → `[]`. Neither workflow is a required status check, so "all PR checks pass before merge" is currently unenforced policy rather than a gate. Requires enabling branch protection/ruleset with required checks after the workflows go green — decide explicitly whether `OHOS package` is required or advisory.
+
+### Follow-ups (non-blocking, high value)
+
+- **Flutter deprecation debt**: the ten `package:flutter/material.dart` imports will eventually break on a future SDK promotion. Track as its own scoped change; do not bundle into the migration.
+- **Release command vs debug signing**: `flutter build apk --release` keeps the project's debug signing config, which is the documented policy, but the artifact name/metadata says `release` while provenance says `signing: debug`. Sufficient for CI, must not be offered as a store build.
+
+### Not established by this review
+
+- Whether the OHOS HAP build (run 47509121140, step *Build unsigned release HAP* still `in_progress` at inspection time) succeeds, and whether the packaging-platform `build/<target>` paths in `archive.py` match actual output for each matrix entry. Only completed green runs can establish that.
+
+## Review status against the CI acceptance list
+
+| Item | Status |
+| --- | --- |
+| Pinned versions/SHAs | verified |
+| Triggers (pr / main / dispatch) | verified live |
+| Android/web/Linux/Windows/macOS/iOS/OHOS coverage | verified present |
+| Unsigned or explicit-debug artifacts only | verified (HAP `-signed` explicitly rejected) |
+| Flutter SDK compatible with `^3.11.5` | verified (pinned 3.50.0 resolves and analyzes) |
+| Artifacts/provenance/checksums | verified in config; **no artifact produced until blocker 1 is fixed** |
+| Jobs gate PR merge | **blocking: branch protection/ruleset absent** |
+| OHOS shared_preferences runtime registration | still a real gap; now honestly declared in-workflow |
+
 ## Caveats / Not Found
 
 - No workflow implementation existed at .github/workflows/app-installers.yml at the first read in this review. Other agents own implementation; this document is recommendations only and does not overwrite their files.
