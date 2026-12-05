@@ -1,0 +1,28 @@
+{
+  "id": "github-workspace-migration",
+  "name": "github-workspace-migration",
+  "title": "Migrate English learning to GitHub and AppProjects",
+  "description": "Preserve all source and Trellis progress, configure cloud-only CI and signing policy, publish a public repository, migrate and hand off through Herdr.",
+  "status": "in_progress",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P2",
+  "creator": "lichengyu",
+  "assignee": "lichengyu",
+  "createdAt": "2026-12-05",
+  "completedAt": null,
+  "branch": "ci/github-workspace-migration",
+  "base_branch": "main",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {
+    "pr_url": "https://github.com/azurekiln2333/azurekiln-englearning/pull/1"
+  }
+}
